@@ -2,7 +2,7 @@
     write the comments
 */
 const container = document.querySelector("#user-container");
-const saveTaskButton = document.querySelector("#save-task-btn")
+const saveTaskButton = document.querySelector("#save-task-btn");
 const taskTitleInput = document.querySelector("#task-title");
 const descInput = document.querySelector("#task-desc");
 const searchInput = document.querySelector("#search-input");
@@ -20,9 +20,13 @@ const returnTaskButton = document.querySelector("#return-task-btn");
 const deleteTaskButton = document.querySelector("#delete-task-btn");
 const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
+<<<<<<< HEAD
 const categoriesList = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
 
+=======
+const sortingMenu = document.querySelector("#sort-by-menu");
+>>>>>>> 0e4816d0cc4b4f3efb9ff171093db9df9709e5e0
 
 /* 
     write the comments
@@ -37,15 +41,27 @@ let currentFilter = "active";
 let currentPriority = "medium";
 let searchQuery = "";
 let editingTaskId = null;
+let isBusy = false;
+let currentSort = sortingMenu.value;
 const selectedIds = new Set();
+<<<<<<< HEAD
 const NEW_CATEGORY = "__new__";
+=======
+const PRIORITY_RANK = {low:1, medium:2, high:3};
+const COMPARATORS = {
+    created: (a,b) => (a.date_created || "").localeCompare(b.date_created || ""),
+    title: (a,b) => a.title.localeCompare(b.title),
+    priority: (a,b) => (PRIORITY_RANK[a.priority] || 0) - (PRIORITY_RANK[b.priority] || 0),
+    deadline: (a,b) => new Date(a.deadline) - new Date(b.deadline)
+};
+>>>>>>> 0e4816d0cc4b4f3efb9ff171093db9df9709e5e0
 
 /* 
     write the comments
 */
 container.addEventListener("click", (e) => {
     const target = e.target.closest("[data-id]");
-    if (!target) return
+    if (!target) return;
     const taskId = target.dataset.id;
 
     if (target.classList.contains("select-task-checkbox")) {
@@ -97,14 +113,38 @@ async function deleteTasks(items) {
     }
 }
 
+/* 
+    write the comments
+*/
+async function toggleAsCompleted(fromActive){
+    if(isBusy) return;
+    const selected = getSelectedTasks().filter(t => 
+        Boolean(!t.is_completed) === fromActive
+    );
+    isBusy = true;
+    try {
+        await toggleCompleteForTasks(selected);
+        for (const task of selected) { selectedIds.delete(task.id); }
+    } finally {
+        await loadTasks();
+        isBusy = false;
+    }
+}
+
 deleteTaskButton.addEventListener("click", async () => {
-    const selectedTasks = getSelectedTasks();
-    if (selectedTasks.length < 1) { return; }
-    const confirmDelete = confirm(`Do you want to delete ${pluralize(selectedTasks.length,"task")}?`);
-    if(!confirmDelete) { return; }
-    await deleteTasks(selectedTasks);
-    selectedIds.clear();
-    await loadTasks();
+    if(isBusy) return;
+    const confirmDelete = confirm(`Do you want to delete ${pluralize(getSelectedTasks.length+1,"task")}?`);
+    if(!confirmDelete) return;
+    isBusy = true;
+    try {
+        const selectedTasks = getSelectedTasks();
+        if (selectedTasks.length < 1) { return; }
+        await deleteTasks(selectedTasks);
+        // selectedIds.clear();
+    } finally {
+        await loadTasks();
+        isBusy = false;
+    }
 });
 
 /* 
@@ -131,8 +171,7 @@ function closeModal() {
     setPriority("medium");
     deadlineInput.value = "";
 
-    // loadTasks(); check if i need to loadTasks when closing modal window
-
+    loadTasks();
 }
 
 /* 
@@ -194,18 +233,6 @@ saveTaskButton.addEventListener("click", async () => {
     }
 });
 
-/* 
-    write the comments
-*/
-async function toggleAsCompleted(fromActive){
-    const selected = getSelectedTasks().filter(t => 
-        Boolean(!t.is_completed) === fromActive
-    );
-    await toggleCompleteForTasks(selected);
-    for (const task of selected) { selectedIds.delete(task.id); }
-    await loadTasks();
-}
-
 completeTaskButton.addEventListener("click", () => toggleAsCompleted(true));
 returnTaskButton.addEventListener("click", () => toggleAsCompleted(false));
 clearSelectedTasksButton.addEventListener("click", () => clearSelectedTasks());
@@ -249,6 +276,9 @@ function getCategories() {
 */
 function getVisibleTasks() {
     const q = searchQuery.trim().toLowerCase();
+    const [key, direction] = currentSort.split("-");
+    const sign = direction === "asc" ? 1 : -1;
+    const compare = COMPARATORS[key];
 
     return allTasks
         .filter(task => {
@@ -266,10 +296,25 @@ function getVisibleTasks() {
         })
 
         .sort((a, b) => {
-            if (b.is_pinned !== a.is_pinned) {
+            if (a.is_pinned !== b.is_pinned) {
                 return b.is_pinned - a.is_pinned;
             }
-            return ((b.pinned_at || "").localeCompare((a.pinned_at || "")));
+            if (a.is_pinned) {
+                return ((b.pinned_at || "").localeCompare((a.pinned_at || "")));
+            }
+            if (key === "deadline") {
+                if (!a.deadline && !b.deadline) {
+                    return 0;
+                }
+                if (!a.deadline) {
+                    return 1;
+                }
+                if (!b.deadline) {
+                    return -1;
+                }
+            }
+            if (!compare) return 0;
+            return compare(a,b)*sign;
         });
 }
 
@@ -350,6 +395,11 @@ priorityButtonsContainer.addEventListener("click", (e) => {
     if(e.target.classList.contains("priority-btn")) {
         setPriority(e.target.dataset.priority);
     }
+});
+
+sortingMenu.addEventListener("change", () => {
+    currentSort = sortingMenu.value;
+    renderTasks();
 });
 
 function setPriority(value) {
@@ -512,7 +562,7 @@ function updateTimes(){
  */
 function editTaskModal(taskId){
     const task = allTasks.find(t => t.id === Number(taskId));
-    if (!task) return
+    if (!task) return;
     saveTaskButton.textContent = "Save";
     modalTitle.textContent = "Edit task";
 
