@@ -20,13 +20,10 @@ const returnTaskButton = document.querySelector("#return-task-btn");
 const deleteTaskButton = document.querySelector("#delete-task-btn");
 const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
-<<<<<<< HEAD
 const categoriesList = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
 
-=======
 const sortingMenu = document.querySelector("#sort-by-menu");
->>>>>>> 0e4816d0cc4b4f3efb9ff171093db9df9709e5e0
 
 /* 
     write the comments
@@ -44,9 +41,7 @@ let editingTaskId = null;
 let isBusy = false;
 let currentSort = sortingMenu.value;
 const selectedIds = new Set();
-<<<<<<< HEAD
 const NEW_CATEGORY = "__new__";
-=======
 const PRIORITY_RANK = {low:1, medium:2, high:3};
 const COMPARATORS = {
     created: (a,b) => (a.date_created || "").localeCompare(b.date_created || ""),
@@ -54,7 +49,6 @@ const COMPARATORS = {
     priority: (a,b) => (PRIORITY_RANK[a.priority] || 0) - (PRIORITY_RANK[b.priority] || 0),
     deadline: (a,b) => new Date(a.deadline) - new Date(b.deadline)
 };
->>>>>>> 0e4816d0cc4b4f3efb9ff171093db9df9709e5e0
 
 /* 
     write the comments
