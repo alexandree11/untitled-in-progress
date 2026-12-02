@@ -9,6 +9,7 @@ class TaskCreate(BaseModel):
     priority: str = 'medium'
     description: str = ''
     deadline: Optional[str] = None
+    category: Optional[str] = None
 
 class TaskEdit(TaskCreate):
     pass
@@ -53,12 +54,16 @@ def upd_dates():
     connect.commit()
     connect.close()
 
+def clean_category(category_name):
+    return (category_name or "").lower().strip() or None
+
 init_db()
 check_add_column('is_pinned','BOOLEAN DEFAULT 0')
 check_add_column('pinned_at','TEXT DEFAULT NULL')
 check_add_column('date_created', 'TEXT DEFAULT NULL')
 check_add_column('date_completed', 'TEXT DEFAULT NULL')
 check_add_column('deadline', 'TEXT DEFAULT NULL')
+check_add_column('category', 'TEXT DEFAULT NULL')
 upd_dates()
 
 @app.get("/api/tasks")
@@ -72,12 +77,14 @@ def get_tasks():
 def create_task(task: TaskCreate):
     timenow = datetime.now(timezone.utc).isoformat()
     connect = get_db_connection()
-    connect.execute("""
-        INSERT INTO tasks (title, priority, description, deadline, date_created) 
-        VALUES (?, ?, ?, ?, ?)
-        """, (task.title, task.priority, task.description, task.deadline, timenow))
-    connect.commit()
-    connect.close()
+    try:
+        connect.execute("""
+            INSERT INTO tasks (title, priority, description, deadline, date_created, category) 
+            VALUES (?, ?, ?, ?, ?, ?)
+            """, (task.title, task.priority, task.description, task.deadline, timenow, clean_category(task.category)))
+        connect.commit()
+    finally:
+        connect.close()
     return {"message": "Task created successfully."}
 
 @app.delete("/api/tasks/{task_id}")
@@ -129,9 +136,10 @@ def edit_task(task: TaskEdit, task_id: int):
         SET title = ?, 
             priority = ?, 
             description = ?, 
-            deadline = ?
+            deadline = ?,
+            category = ?
         WHERE id=?
-        """, (task.title, task.priority, task.description, task.deadline, task_id))
+        """, (task.title, task.priority, task.description, task.deadline, clean_category(task.category), task_id))
         if cursor.rowcount == 0:
             raise HTTPException(status_code=404, detail="Task not found")
         connect.commit()

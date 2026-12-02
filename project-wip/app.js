@@ -20,6 +20,9 @@ const returnTaskButton = document.querySelector("#return-task-btn");
 const deleteTaskButton = document.querySelector("#delete-task-btn");
 const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
+const categoriesList = document.querySelector("#task-category");
+const newCategoryInput = document.querySelector("#add-new-category");
+
 
 /* 
     write the comments
@@ -35,6 +38,7 @@ let currentPriority = "medium";
 let searchQuery = "";
 let editingTaskId = null;
 const selectedIds = new Set();
+const NEW_CATEGORY = "__new__";
 
 /* 
     write the comments
@@ -235,6 +239,11 @@ async function loadTasks() {
     }
 }
 
+function getCategories() {
+    const uniqueCategories = new Set(allTasks.map(t => t.category.trim()).filter(Boolean));
+    return [...uniqueCategories].sort((a,b) => a.localeCompare(b));
+}
+
 /* 
     write the comments
 */
@@ -354,6 +363,10 @@ searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value;
     renderTasks();
 });
+
+function readCategories() {
+
+}
 
 function dropGhostedSelection(items) {
     const visibleTasksId = new Set(items.map(item => item.id));
