@@ -421,6 +421,10 @@ function fillCategorySelection(chosen) {
     categoriesList.add(new Option("New category", NEW_CATEGORY));
     categoriesList.value = chosen;
     newCategoryInput.classList.add("hidden");
+    if (categoriesList.value === NEW_CATEGORY) {
+        newCategoryInput.classList.remove("hidden");
+        categoriesList.add(new Option(newCategoryInput.value.trim(), newCategoryInput.value.trim()));
+    }
     newCategoryInput.value = "";
 }
 
