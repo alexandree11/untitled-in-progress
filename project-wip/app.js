@@ -22,7 +22,6 @@ const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
 const categoriesList = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
-
 const sortingMenu = document.querySelector("#sort-by-menu");
 
 /* 
@@ -171,7 +170,10 @@ function closeModal() {
 /* 
     write the comments
 */
-openModalButton.addEventListener("click", openModal);
+openModalButton.addEventListener("click", async () => {
+    fillCategorySelection("");
+    openModal();
+});
 closeModalButton.addEventListener("click", closeModal);
 
 /* 
@@ -236,7 +238,6 @@ function clearSelectedTasks(){
     loadTasks();
 }
 
-
 /* 
     write the comments
 */
@@ -261,7 +262,9 @@ async function loadTasks() {
 }
 
 function getCategories() {
-    const uniqueCategories = new Set(allTasks.map(t => t.category.trim()).filter(Boolean));
+    const uniqueCategories = new Set(allTasks
+        .map(t => t.category?.trim())
+        .filter(Boolean))
     return [...uniqueCategories].sort((a,b) => a.localeCompare(b));
 }
 
@@ -408,8 +411,17 @@ searchInput.addEventListener("input", (e) => {
     renderTasks();
 });
 
-function readCategories() {
-
+function fillCategorySelection(chosen) {
+    categoriesList.innerHTML = "";
+    categoriesList.add(new Option("No category", ""));
+    categoriesList.value = "No category";
+    for (const cat of getCategories()) {
+        categoriesList.add(new Option(cat, cat));
+    }
+    categoriesList.add(new Option("New category", NEW_CATEGORY));
+    categoriesList.value = chosen;
+    newCategoryInput.classList.add("hidden");
+    newCategoryInput.value = "";
 }
 
 function dropGhostedSelection(items) {
@@ -559,9 +571,10 @@ function editTaskModal(taskId){
     if (!task) return;
     saveTaskButton.textContent = "Save";
     modalTitle.textContent = "Edit task";
-
     editingTaskId = task.id;
     
+    fillCategorySelection(task.category || "");
+
     taskTitleInput.value = task.title;
     descInput.value = task.description;
     setPriority(task.priority);
