@@ -20,7 +20,7 @@ const returnTaskButton = document.querySelector("#return-task-btn");
 const deleteTaskButton = document.querySelector("#delete-task-btn");
 const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
-const categoriesList = document.querySelector("#task-category");
+const categorySelect = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
 const sortingMenu = document.querySelector("#sort-by-menu");
 
@@ -171,10 +171,18 @@ function closeModal() {
     write the comments
 */
 openModalButton.addEventListener("click", async () => {
-    fillCategorySelection("");
+    fillCategorySelect();
     openModal();
 });
 closeModalButton.addEventListener("click", closeModal);
+    
+categorySelect.addEventListener("change", () => {
+    const isNewCategory = categorySelect.value === NEW_CATEGORY;
+    newCategoryInput.classList.toggle("hidden", !isNewCategory);
+    if (isNewCategory) {
+        newCategoryInput.focus();
+    }
+});
 
 /* 
     write the comments
@@ -200,13 +208,14 @@ saveTaskButton.addEventListener("click", async () => {
     const deadline = deadlineInput.value
         ? new Date(deadlineInput.value).toISOString()
         : null;
+    const category = readCategory();
 
     if (!title) return;
     
     let method = "POST";
     let url = API;
 
-    if (editingTaskId != null) {
+    if (editingTaskId !== null) {
         method = "PUT";
         url = `${API}/${editingTaskId}`;
     }
@@ -215,7 +224,7 @@ saveTaskButton.addEventListener("click", async () => {
         const response = await fetch(url, {
             method: method,
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ title, description, priority, deadline })
+            body: JSON.stringify({ title, description, priority, deadline, category })
         });
 
         if (!response.ok) {
@@ -368,7 +377,7 @@ function renderTasks() {
                     ? `<p class="task-completed-time">Completed in ${completionTime(task.date_created, task.date_completed)}</p>`
                     : ""}
             </div>
-            <span class="priority-${task.priority}">${task.priority}</span>                             
+            <span class="priority-${task.priority}">Priority: ${task.priority}</span>                             
             ${!task.is_completed
                 ? `<button class="edit-task-btn" data-id="${task.id}"><span>Edit</span></button>` : ""}
             ${task.is_pinned                                                                            
@@ -411,27 +420,28 @@ searchInput.addEventListener("input", (e) => {
     renderTasks();
 });
 
-function fillCategorySelection(chosen) {
-    categoriesList.innerHTML = "";
-    categoriesList.add(new Option("No category", ""));
-    categoriesList.value = "No category";
+function readCategory() {
+    if(categorySelect.value !== NEW_CATEGORY) return categorySelect.value || null;
+    const newCategory = newCategoryInput.value.trim();
+    return (newCategory || null);
+}
+
+function fillCategorySelect(chosen = "") {
+    categorySelect.innerHTML = "";
+    categorySelect.add(new Option("No category", ""));
     for (const cat of getCategories()) {
-        categoriesList.add(new Option(cat, cat));
+        categorySelect.add(new Option(cat, cat));
     }
-    categoriesList.add(new Option("New category", NEW_CATEGORY));
-    categoriesList.value = chosen;
+    categorySelect.add(new Option("New category", NEW_CATEGORY));
+    categorySelect.value = chosen;
     newCategoryInput.classList.add("hidden");
-    if (categoriesList.value === NEW_CATEGORY) {
-        newCategoryInput.classList.remove("hidden");
-        categoriesList.add(new Option(newCategoryInput.value.trim(), newCategoryInput.value.trim()));
-    }
     newCategoryInput.value = "";
 }
 
 function dropGhostedSelection(items) {
-    const visibleTasksId = new Set(items.map(item => item.id));
+    const visibleTasksIds = new Set(items.map(item => item.id));
     for(const taskId of selectedIds){
-        if (!visibleTasksId.has(taskId)){ selectedIds.delete(taskId); }
+        if (!visibleTasksIds.has(taskId)){ selectedIds.delete(taskId); }
     }
 }
 
@@ -577,7 +587,7 @@ function editTaskModal(taskId){
     modalTitle.textContent = "Edit task";
     editingTaskId = task.id;
     
-    fillCategorySelection(task.category || "");
+    fillCategorySelect(task.category || "");
 
     taskTitleInput.value = task.title;
     descInput.value = task.description;
