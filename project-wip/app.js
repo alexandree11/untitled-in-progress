@@ -22,6 +22,7 @@ const clearSelectedTasksButton = document.querySelector("#clear-selected");
 const actionBarTaskCounter = document.querySelector("#action-bar-count");
 const categorySelect = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
+const categoryFilter = document.querySelector("#category-filter");
 const sortingMenu = document.querySelector("#sort-by-menu");
 
 /* 
@@ -35,12 +36,14 @@ const API = "http://127.0.0.1:8000/api/tasks";
 let allTasks = [];
 let currentFilter = "active";
 let currentPriority = "medium";
+let currentCategory = "";
 let searchQuery = "";
 let editingTaskId = null;
 let isBusy = false;
 let currentSort = sortingMenu.value;
 const selectedIds = new Set();
 const NEW_CATEGORY = "__new__";
+const NO_CATEGORY = "__no_cat__";
 const PRIORITY_RANK = {low:1, medium:2, high:3};
 const COMPARATORS = {
     created: (a,b) => (a.date_created || "").localeCompare(b.date_created || ""),
@@ -184,6 +187,11 @@ categorySelect.addEventListener("change", () => {
     }
 });
 
+categoryFilter.addEventListener("change", () => {
+    currentCategory = categoryFilter.value;
+    renderTasks();
+})
+
 /* 
     write the comments
 */
@@ -264,6 +272,7 @@ async function loadTasks() {
     try {
         const response = await fetch(API);
         allTasks = await response.json();
+        fillCategoryFilter();
         renderTasks();
     } catch (error) {
         console.log("Error:", error);
@@ -298,7 +307,12 @@ function getVisibleTasks() {
                 task.title.toLowerCase().includes(q) ||
                 (task.description || "").toLowerCase().includes(q);
 
-            return matchesStatus && matchesSearch;
+            const matchesCategory = 
+                currentCategory === "" 
+                || currentCategory === NO_CATEGORY && !task.category
+                || task.category === currentCategory;
+
+            return matchesStatus && matchesSearch && matchesCategory;
         })
 
         .sort((a, b) => {
@@ -377,7 +391,10 @@ function renderTasks() {
                     ? `<p class="task-completed-time">Completed in ${completionTime(task.date_created, task.date_completed)}</p>`
                     : ""}
             </div>
-            <span class="priority-${task.priority}">Priority: ${task.priority}</span>                             
+            <div class="category-priority">
+                <span class="category">Category: ${escapeHTML(task.category === null ? "No category" : task.category)}</span>
+                <span class="priority-${task.priority}">Priority: ${escapeHTML(task.priority)}</span>
+            </div>
             ${!task.is_completed
                 ? `<button class="edit-task-btn" data-id="${task.id}"><span>Edit</span></button>` : ""}
             ${task.is_pinned                                                                            
@@ -436,6 +453,20 @@ function fillCategorySelect(chosen = "") {
     categorySelect.value = chosen;
     newCategoryInput.classList.add("hidden");
     newCategoryInput.value = "";
+}
+
+function fillCategoryFilter() {
+    categoryFilter.innerHTML = "";
+    categoryFilter.add(new Option("All categories", ""));
+    categoryFilter.add(new Option("No category", NO_CATEGORY));
+    for (const cat of getCategories()) {
+        categoryFilter.add(new Option(cat, cat));
+    }
+    categoryFilter.value = currentCategory;
+    if(categoryFilter.selectedIndex === -1) {
+        categoryFilter = "";
+        categoryFilter.value = "";
+    }
 }
 
 function dropGhostedSelection(items) {

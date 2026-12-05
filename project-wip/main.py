@@ -1,14 +1,22 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from datetime import datetime, timezone
 from typing import Optional, Literal
 import sqlite3
 
 class TaskCreate(BaseModel):
-    title: str
-    priority: str = 'medium'
+    model_config = ConfigDict(str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=256)
+    priority: Literal["low","medium","high"] = "low"
     description: str = ''
     deadline: Optional[str] = None
+    @field_validator("deadline")
+    @classmethod
+    def check_deadline(cls, value):
+        if value is None:
+            return value
+        datetime.fromisoformat(value)
+        return value
     category: Optional[str] = None
 
 class TaskEdit(TaskCreate):

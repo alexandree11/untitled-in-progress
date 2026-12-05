@@ -17,6 +17,16 @@ button {
     margin-bottom: 15px;
 }
 
+.category {
+    text-transform: capitalize;
+}
+
+.category-priority {
+    display: flex;
+    flex-direction: column;
+    gap: 200%;
+}
+
 .add-form input,
 .add-form select,
 #search-input {
